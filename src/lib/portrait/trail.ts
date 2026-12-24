@@ -1,12 +1,16 @@
 export const TRAIL_LAYOUT = [2, 2, 2]
 const FLOATS = 6
 const SIZE = 1500
+/** Vida máxima de uma faísca, igual à de `trailVertex`. */
+export const SPARK_SECONDS = 2.4
 const SPACING = 5 // px entre faíscas
 
 /** Fila circular de faíscas. O movimento delas é calculado no shader. */
 export class Trail {
   readonly data = new Float32Array(SIZE * FLOATS).fill(-99)
   dirty = false
+  /** Instante da última faísca; depois que ela apaga não há o que desenhar. */
+  bornAt = -Infinity
   private next = 0
   private lastX = NaN
   private lastY = NaN
@@ -38,6 +42,7 @@ export class Trail {
       this.next = (this.next + 1) % SIZE
     }
     this.dirty = true
+    this.bornAt = time
   }
 
   /** O cursor saiu: a próxima entrada não deve riscar a tela. */

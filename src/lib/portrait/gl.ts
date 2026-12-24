@@ -3,14 +3,13 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type)!
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-    throw new Error(`Shader: ${gl.getShaderInfoLog(shader)}`)
-  }
   return shader
 }
 
 export interface Program {
   handle: WebGLProgram
+  /** Espera a compilação e lança o erro, se houver. */
+  check: () => void
   /** Localização de um uniform, com cache. */
   u: (name: string) => WebGLUniformLocation | null
 }
@@ -28,15 +27,18 @@ export function createProgram(
   gl.attachShader(handle, fs)
   attributes.forEach((name, i) => gl.bindAttribLocation(handle, i, name))
   gl.linkProgram(handle)
-  if (!gl.getProgramParameter(handle, gl.LINK_STATUS) && !gl.isContextLost()) {
-    throw new Error(`Programa: ${gl.getProgramInfoLog(handle)}`)
-  }
-  gl.deleteShader(vs)
-  gl.deleteShader(fs)
 
   const cache = new Map<string, WebGLUniformLocation | null>()
   return {
     handle,
+    check() {
+      if (!gl.getProgramParameter(handle, gl.LINK_STATUS) && !gl.isContextLost()) {
+        const logs = [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(handle)]
+        throw new Error(`Shader: ${logs.filter(Boolean).join('\n')}`)
+      }
+      gl.deleteShader(vs)
+      gl.deleteShader(fs)
+    },
     u(name) {
       if (!cache.has(name)) cache.set(name, gl.getUniformLocation(handle, name))
       return cache.get(name)!

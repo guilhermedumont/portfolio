@@ -2,7 +2,7 @@ import { createCrystals } from './crystals'
 import { createProgram, createTexture, type Program } from './gl'
 import { sampleParticles } from './particles'
 import * as glsl from './shaders'
-import { Trail, TRAIL_LAYOUT } from './trail'
+import { SPARK_SECONDS, Trail, TRAIL_LAYOUT } from './trail'
 
 export interface Rect {
   x: number
@@ -42,7 +42,7 @@ const RINGS: Ring[] = [
   { radius: 0.8, tiltX: 0.4, tiltZ: 0.06, phase: 0.35, speed: 0.03 },
 ]
 const RING_STEPS = 260
-const RELIEF_STEPS = 72
+const RELIEF_STEPS = 40
 const INTRO_SECONDS = 2.6
 
 /** A névoa é borrada: 30% da resolução já basta e custa um décimo. */
@@ -59,6 +59,8 @@ export class PortraitScene {
   private relief: Mesh
   private strip: Mesh
   private points: Mesh
+  /** Quantas partículas, do início do buffer, podem aparecer em repouso. */
+  private resting: number
   private crystals: Mesh
   private sparks: Mesh
   private trail = new Trail()
@@ -81,6 +83,7 @@ export class PortraitScene {
   private qualityLocked = false
   /** Parte das partículas que é desenhada. */
   private density = 1
+  private frame = 0
 
   constructor(private options: Options) {
     const { canvas, image, still } = options
@@ -94,6 +97,7 @@ export class PortraitScene {
     this.gl = gl
     if (still) this.reveal = 1
 
+    // Compila tudo em paralelo; o erro só é consultado no fim.
     this.programs = {
       light: createProgram(gl, glsl.lightVertex, glsl.lightFragment, ['aPosition']),
       sky: createProgram(gl, glsl.lightVertex, glsl.skyFragment, ['aPosition']),
@@ -104,6 +108,8 @@ export class PortraitScene {
       trail: createProgram(gl, glsl.trailVertex, glsl.particleFragment, ['aStart', 'aSpeed', 'aLife']),
     }
 
+    Object.values(this.programs).forEach((program) => program.check())
+
     this.quad = this.createMesh([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1], [2])
     this.relief = this.createMesh(gridTriangles(RELIEF_STEPS), [2])
     this.strip = this.createMesh(
@@ -113,7 +119,9 @@ export class PortraitScene {
     this.crystals = this.createMesh(createCrystals(), [3, 3, 3, 3, 3])
     this.sparks = this.createMesh(this.trail.data, TRAIL_LAYOUT, gl.DYNAMIC_DRAW)
     const small = window.innerWidth < 820
-    this.points = this.createMesh(sampleParticles(image, small ? 170 : 270, small ? 260 : 700), [2, 1, 3])
+    const particles = sampleParticles(image, small ? 170 : 270, small ? 260 : 700)
+    this.points = this.createMesh(particles.data, [2, 1, 3])
+    this.resting = particles.resting
 
     createTexture(gl, 0, image)
     this.fog = this.createFogTarget()
@@ -207,6 +215,7 @@ export class PortraitScene {
     canvas.width = Math.round(this.view.width * this.dpr)
     canvas.height = Math.round(this.view.height * this.dpr)
     this.framesSinceResize = 0
+    this.frame = 0 // a textura da névoa foi recriada
 
     const { gl, fog } = this
     fog.width = Math.max(1, Math.round(this.view.width * FOG_SCALE))
@@ -284,12 +293,15 @@ export class PortraitScene {
       return program
     }
 
-    // Névoa primeiro, numa textura pequena que o céu amplia.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fog.frame)
-    gl.viewport(0, 0, this.fog.width, this.fog.height)
-    use(programs.light)
-    this.drawMesh(this.quad, gl.TRIANGLES)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    // Névoa primeiro, numa textura pequena que o céu amplia. Ela se move devagar:
+    // um quadro sim, outro não, é indistinguível.
+    if (this.frame++ % 2 === 0 || this.options.still) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fog.frame)
+      gl.viewport(0, 0, this.fog.width, this.fog.height)
+      use(programs.light)
+      this.drawMesh(this.quad, gl.TRIANGLES)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    }
 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
     gl.clearColor(0, 0, 0, 0)
@@ -306,16 +318,24 @@ export class PortraitScene {
     // Partículas e rastro antes da foto: passam por trás, sem cobrir o rosto.
     const particles = use(programs.particles)
     gl.uniform1f(particles.u('uDpr'), this.dpr)
-    this.drawMesh(this.points, gl.POINTS, this.density)
+    // O miolo da foto só se solta na entrada e na rolagem.
+    const whole = reveal < 1 || scroll > 0.0005
+    this.drawMesh(this.points, gl.POINTS, 0, Math.floor(this.resting * this.density))
+    if (whole) {
+      const inner = this.points.count - this.resting
+      this.drawMesh(this.points, gl.POINTS, this.resting, Math.floor(inner * this.density))
+    }
 
     if (this.trail.dirty) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.sparks.buffer)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.trail.data)
       this.trail.dirty = false
     }
-    const sparks = use(programs.trail)
-    gl.uniform1f(sparks.u('uDpr'), this.dpr)
-    this.drawMesh(this.sparks, gl.POINTS)
+    if (time - this.trail.bornAt < SPARK_SECONDS) {
+      const sparks = use(programs.trail)
+      gl.uniform1f(sparks.u('uDpr'), this.dpr)
+      this.drawMesh(this.sparks, gl.POINTS)
+    }
 
     const portrait = use(programs.portrait)
     gl.uniform1i(portrait.u('uPhoto'), 0)
@@ -337,9 +357,9 @@ export class PortraitScene {
     }
   }
 
-  private drawMesh(mesh: Mesh, mode: number, share = 1) {
+  private drawMesh(mesh: Mesh, mode: number, first = 0, count = mesh.count) {
     this.gl.bindVertexArray(mesh.vao)
-    this.gl.drawArrays(mode, 0, Math.floor(mesh.count * share))
+    this.gl.drawArrays(mode, first, count)
   }
 }
 

@@ -55,6 +55,14 @@ export function usePortraitScene() {
       await reach(0.8)
       if (signal.aborted) return
 
+      // Só escreve no CSS o que mudou: em repouso, o navegador não recalcula estilo.
+      const written = new Map<string, string>()
+      const setVar = (name: string, value: string) => {
+        if (written.get(name) === value) return
+        written.set(name, value)
+        section.style.setProperty(name, value)
+      }
+
       const active = new PortraitScene({
         canvas,
         image,
@@ -65,9 +73,9 @@ export function usePortraitScene() {
           return Math.min(1, Math.max(0, -section.getBoundingClientRect().top / distance))
         },
         onFrame(scroll, x, y) {
-          section.style.setProperty('--scroll', scroll.toFixed(4))
-          section.style.setProperty('--tilt-x', x.toFixed(4))
-          section.style.setProperty('--tilt-y', y.toFixed(4))
+          setVar('--scroll', scroll.toFixed(4))
+          setVar('--tilt-x', x.toFixed(4))
+          setVar('--tilt-y', y.toFixed(4))
           section.toggleAttribute('data-passed', scroll > 0.6)
         },
       })
