@@ -1,0 +1,45 @@
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px var(--gutter);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 125%;
+}
+
+/* A barra entre as letras é a mesma agulha da timeline. */
+.mark i {
+  width: 3px;
+  height: 28px;
+  background: var(--blue);
+}
+
+.nav {
+  display: flex;
+  gap: clamp(16px, 2.6vw, 40px);
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: color 0.2s;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}

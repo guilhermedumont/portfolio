@@ -1,0 +1,155 @@
+.loader {
+  --pace: 0.6s cubic-bezier(0.45, 0.05, 0.3, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: var(--bg);
+  transition:
+    opacity 0.9s 0.05s ease-out,
+    visibility 0s 1s;
+}
+
+.loader[data-done='true'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+}
+
+.sky path {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--progress));
+  transition:
+    stroke-dashoffset var(--pace),
+    stroke-width 0.35s,
+    stroke-opacity 0.35s;
+}
+
+.planet {
+  fill: var(--bg);
+}
+
+.line {
+  stroke: #dbe9ff;
+  stroke-width: 1.5;
+}
+
+.glow {
+  stroke: #2f7bff;
+  stroke-width: 6;
+  stroke-opacity: 0.55;
+  filter: blur(3px);
+}
+
+.halo {
+  stroke: #1f5cff;
+  stroke-width: 20;
+  stroke-opacity: 0.25;
+  filter: blur(12px);
+}
+
+/* A ponta gira em torno do centro do planeta, então sempre fica sobre a curva. */
+.tip {
+  transform: rotate(var(--angle));
+  transform-origin: var(--origin);
+  transition:
+    transform var(--pace),
+    opacity 0.3s;
+}
+
+.tip circle {
+  fill: #2f7bff;
+  opacity: 0.25;
+}
+
+.tip circle:nth-child(2) {
+  fill: #86b6ff;
+  opacity: 0.6;
+}
+
+.tip circle:last-child {
+  fill: #fff;
+  opacity: 1;
+}
+
+/* A luz por trás do horizonte cresce com o progresso; estrelas dão escala. */
+.loader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1.2px 1.2px at 22% 31%, #cfe0ff, transparent),
+    radial-gradient(1px 1px at 37% 62%, #86b6ff, transparent),
+    radial-gradient(1.4px 1.4px at 61% 22%, #cfe0ff, transparent),
+    radial-gradient(1px 1px at 74% 54%, #86b6ff, transparent),
+    radial-gradient(1.2px 1.2px at 88% 37%, #cfe0ff, transparent),
+    radial-gradient(1px 1px at 9% 68%, #86b6ff, transparent),
+    radial-gradient(1px 1px at 48% 14%, #86b6ff, transparent),
+    radial-gradient(60% 62% at 50% var(--horizon), rgb(38 104 255 / 0.6), rgb(20 60 190 / 0.2) 50%, transparent);
+  opacity: calc(0.12 + var(--progress) * 0.88);
+  transition: opacity var(--pace);
+}
+
+/* Clarão que nasce no horizonte quando o fio se completa. */
+.dawn {
+  position: absolute;
+  left: 50%;
+  top: var(--horizon);
+  width: 120vmax;
+  height: 90vmax;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(120 175 255 / 0.75), rgb(38 104 255 / 0.4) 28%, transparent);
+  opacity: 0;
+  transform: scale(0.15, 0.05);
+}
+
+.label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* O fio fechou: acende tudo antes de abrir para a cena. */
+.loader[data-full='true'] .glow {
+  stroke-width: 12;
+  stroke-opacity: 0.75;
+  transition-delay: 0s, 0.5s, 0.5s;
+}
+
+.loader[data-full='true'] .halo {
+  stroke-width: 46;
+  stroke-opacity: 0.6;
+  transition-delay: 0s, 0.5s, 0.5s;
+}
+
+.loader[data-full='true'] .tip {
+  opacity: 0;
+  transition-delay: 0s, 0.5s;
+}
+
+.loader[data-full='true'] .dawn {
+  animation: dawn 0.75s 0.5s ease-out forwards;
+}
+
+@keyframes dawn {
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .loader * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
