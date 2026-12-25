@@ -1,26 +1,15 @@
 import { site } from '../../content/site'
 import { useCurvedRow } from '../../hooks/useCurvedRow'
-import { MarkIcon } from './MarkIcon'
 import { ProjectCard } from './ProjectCard'
 import styles from './Projects.module.css'
 
-const { title, marks, items } = site.projects
+const { title, items } = site.projects
 const middle = Math.ceil(items.length / 2)
 
 export function Projects() {
   return (
     <section id="projetos" className={styles.projects}>
-      <header className={styles.head}>
-        <h2>{title}</h2>
-        <ul className={styles.marks}>
-          {marks.map((mark) => (
-            <li key={mark.label}>
-              <MarkIcon name={mark.icon} />
-              {mark.label}
-            </li>
-          ))}
-        </ul>
-      </header>
+      <h2 className={styles.title}>{title}</h2>
       <div className={styles.wall}>
         <Row items={items.slice(0, middle)} direction={-1} />
         <Row items={items.slice(middle)} direction={1} />

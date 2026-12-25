@@ -6,7 +6,6 @@ import sharp from 'sharp'
 
 const PHOTOS = [
   { source: 'assets-src/guilherme-frente.webp', target: 'public/portrait/portrait', sizes: [720, 1254] },
-  { source: 'assets-src/guilherme.webp', target: 'public/about/guilherme', sizes: [900] },
 ]
 const BACKGROUND_MAX = 5 // acima disso já não é fundo
 const EDGE = 9 // faixa, em px, onde o recorte é suavizado

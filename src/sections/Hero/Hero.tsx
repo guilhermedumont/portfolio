@@ -5,7 +5,7 @@ import styles from './Hero.module.css'
 
 export function Hero() {
   const { state, progress, sectionRef, stageRef, canvasHostRef, imageRef } = usePortraitScene()
-  const { name, lastNameSplit, role, statement, actions } = site
+  const { name, lastNameSplit, action } = site
   const fullName = `${name.first} ${name.last}`
 
   return (
@@ -37,21 +37,9 @@ export function Hero() {
         />
         <div ref={canvasHostRef} className={styles.canvas} aria-hidden="true" />
 
-        <p className={styles.role}>
-          {role.map((line) => (
-            <span key={line}>{line} </span>
-          ))}
-        </p>
-        <a className={styles.next} href={actions.primary.href}>
-          {actions.primary.label}
+        <a className={styles.next} href={action.href}>
+          {action.label}
         </a>
-
-        <div className={styles.statement}>
-          <p>{statement}</p>
-          <a className={styles.next} href={actions.secondary.href}>
-            {actions.secondary.label}
-          </a>
-        </div>
       </div>
     </section>
   )

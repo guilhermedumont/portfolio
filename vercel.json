@@ -11,7 +11,7 @@
       ]
     },
     {
-      "source": "/(portrait|covers|about)/(.*)",
+      "source": "/(portrait|covers)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

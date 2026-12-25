@@ -4,7 +4,7 @@ import styles from './Projects.module.css'
 
 export function ProjectCard({ project, copy }: { project: Project; copy: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
-  const { title, kind, cover, href, preview } = project
+  const { title, cover, href, preview } = project
 
   const content = (
     <>
@@ -12,7 +12,6 @@ export function ProjectCard({ project, copy }: { project: Project; copy: boolean
       {preview && <video ref={video} src={preview} muted loop playsInline preload="none" />}
       <div className={styles.caption}>
         <h3>{title}</h3>
-        <p>{kind}</p>
       </div>
     </>
   )
